@@ -54,6 +54,24 @@ To let the form open pull requests: Settings -> Actions -> General ->
 
 Actions -> New service -> Run workflow. Fill in the form, then merge the pull request it opens.
 
+## See it work
+
+From filling in the form to deployed: **2 and a half minutes**.
+
+
+**1. The form opened a pull request, and I didn't write any YAML**
+
+<img width="2162" height="968" alt="1-form-pull-request" src="https://github.com/user-attachments/assets/b2aa556c-1da7-4f40-bad7-0e025101436f" />
+
+**2. 49 seconds after I merged it, Argo CD had deployed the app**
+
+<img width="1696" height="798" alt="2-argocd-apps" src="https://github.com/user-attachments/assets/7dddef8a-8871-4791-abd4-2c2c89487c85" />
+
+**3. A request for `latest` is refused, with the reason**
+
+<img width="2050" height="312" alt="3-latest-refused" src="https://github.com/user-attachments/assets/5f5fe683-b528-486e-96a4-565eb6834499" />
+
+
 ## Limits
 
 - This is a lab project that runs on one laptop.
