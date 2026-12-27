@@ -1,0 +1,74 @@
+name: New service
+
+# This is the form. GitHub shows it under Actions -> New service -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Service name (small letters, numbers and dashes)
+        required: true
+      image:
+        description: Image with a fixed version, like nginx:1.27
+        required: true
+      port:
+        description: Port the app listens on
+        required: true
+        default: "80"
+      replicas:
+        description: Number of pods
+        type: choice
+        options: ["2", "3", "5"]
+      health_path:
+        description: Page that answers when the app is ready
+        required: true
+        default: /
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    env:
+      NAME: ${{ inputs.name }}
+      IMAGE: ${{ inputs.image }}
+      PORT: ${{ inputs.port }}
+      REPLICAS: ${{ inputs.replicas }}
+      HEALTH_PATH: ${{ inputs.health_path }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the form
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [[ "$NAME" =~ ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$ ]] || stop "Name: use small letters, numbers and dashes, 40 characters at most"
+          [[ "$IMAGE" =~ ^[a-zA-Z0-9./:@_-]+$ ]] || stop "Image: this does not look like an image name"
+          [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || stop "Port: use a number"
+          [[ "$HEALTH_PATH" =~ ^/[a-zA-Z0-9/._-]*$ ]] || stop "Health path: it must start with /"
+          [[ ! -e "services/$NAME.yaml" ]] || stop "A service called $NAME already exists"
+
+      - name: Write the service file
+        run: |
+          cat > "services/$NAME.yaml" <<EOF
+          name: $NAME
+          image: "$IMAGE"
+          port: $PORT
+          replicas: $REPLICAS
+          healthPath: "$HEALTH_PATH"
+          EOF
+          cat "services/$NAME.yaml"
+
+      - name: Check it against the platform rules
+        run: helm template "$NAME" chart -f "services/$NAME.yaml"
+
+      - name: Open a pull request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "new-service/$NAME"
+          git add "services/$NAME.yaml"
+          git commit -m "Add service: $NAME"
+          git push -u origin "new-service/$NAME"
+          gh pr create --title "New service: $NAME" --body "Runs \`$IMAGE\` with $REPLICAS pods. Merge this and Argo CD will deploy it."

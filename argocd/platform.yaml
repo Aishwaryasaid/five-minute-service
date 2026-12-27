@@ -1,0 +1,48 @@
+# The limits: apps can only come from this repo, and can only go to the "services" namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: services
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/Aishwaryasaid/five-minute-service.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: services
+---
+# The factory: one file in services/ = one running app.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Aishwaryasaid/five-minute-service.git
+        revision: main
+        files:
+          - path: services/*.yaml
+        requeueAfterSeconds: 30       # look for new files every 30 seconds
+  template:
+    metadata:
+      name: "{{ .name }}"
+    spec:
+      project: services
+      source:
+        repoURL: https://github.com/Aishwaryasaid/five-minute-service.git
+        targetRevision: main
+        path: chart
+        helm:
+          valueFiles:
+            - "/services/{{ .path.filename }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: services
+      syncPolicy:
+        automated:
+          prune: true                 # removed from Git = removed from the cluster
+          selfHeal: true              # changed by hand = put back to what Git says

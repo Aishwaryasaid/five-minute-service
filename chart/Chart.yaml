@@ -1,0 +1,4 @@
+apiVersion: v2
+name: service
+description: The safe default way to run a service on this platform
+version: 0.1.0

@@ -1,0 +1,7 @@
+# Defaults for every service. A file in services/ only needs to say what is different.
+name: ""
+image: ""
+port: 80
+replicas: 2
+healthPath: /
+memory: 128Mi
